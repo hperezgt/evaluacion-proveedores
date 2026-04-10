@@ -1,1 +1,636 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Evaluación de Proveedores – Comosa</title>
+<style>
+/* ── FUENTES LOCALES (sin Google Fonts, evita bloqueos CSP) ── */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: #f5f2ed; color: #1a1612; min-height: 100vh;
+}
 
+/* HEADER */
+.site-header {
+  background: #1a1612; color: #fff; padding: 0 32px;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 60px; position: sticky; top: 0; z-index: 100;
+}
+.brand { font-size: 1.15rem; font-weight: 700; letter-spacing: .3px; }
+.brand span { color: #c9922a; }
+.header-tag { font-size: .7rem; letter-spacing: 1.5px; text-transform: uppercase; color: rgba(255,255,255,.4); }
+
+/* HERO */
+.hero { background: #1a1612; color: #fff; padding: 44px 32px 36px; }
+.hero-eye { font-size: .68rem; letter-spacing: 2px; text-transform: uppercase; color: #c9922a; margin-bottom: 10px; }
+.hero h1 { font-size: 1.9rem; font-weight: 700; line-height: 1.2; margin-bottom: 8px; }
+.hero p  { font-size: .88rem; color: rgba(255,255,255,.55); }
+
+/* CONTAINER */
+.container { max-width: 920px; margin: 0 auto; padding: 32px 20px 80px; }
+
+/* PROGRESS */
+.prog-wrap { display: flex; gap: 5px; margin-bottom: 28px; }
+.prog-step { flex: 1; height: 4px; border-radius: 2px; background: #ddd8d0; transition: background .3s; }
+.prog-step.done   { background: #b84c2e; }
+.prog-step.active { background: #c9922a; }
+
+/* CARD */
+.card {
+  background: #fff; border: 1px solid #ddd8d0;
+  border-radius: 10px; padding: 28px; margin-bottom: 18px;
+}
+.sec-label {
+  font-size: .63rem; letter-spacing: 2px; text-transform: uppercase;
+  color: #b84c2e; font-weight: 700; margin-bottom: 18px;
+  border-bottom: 1px solid #f4ede9; padding-bottom: 10px;
+}
+
+/* GRID */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media(max-width:600px){ .grid-2 { grid-template-columns: 1fr; } }
+
+/* FIELDS */
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: .76rem; font-weight: 600; color: #5c5449; }
+.field label .req { color: #b84c2e; }
+.field input, .field select, .field textarea {
+  font-family: inherit; font-size: .88rem; color: #1a1612;
+  background: #f5f2ed; border: 1.5px solid #ddd8d0; border-radius: 6px;
+  padding: 9px 12px; width: 100%; outline: none;
+  transition: border-color .15s, background .15s;
+}
+.field input:focus, .field select:focus, .field textarea:focus {
+  border-color: #b84c2e; background: #fff;
+}
+.field textarea { resize: vertical; min-height: 72px; line-height: 1.5; }
+
+/* SCORING TABLE */
+.score-table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+.score-table thead tr { background: #1a1612; color: #fff; }
+.score-table thead th { padding: 9px 12px; text-align: left; font-weight: 600; font-size: .73rem; letter-spacing: .4px; }
+.score-table tbody tr { border-bottom: 1px solid #ddd8d0; }
+.score-table tbody tr:hover { background: #f9f7f4; }
+.score-table td { padding: 10px 12px; vertical-align: middle; }
+td.crit  { color: #5c5449; line-height: 1.4; }
+td.wt    { text-align: center; font-weight: 700; color: #c9922a; white-space: nowrap; }
+td.si    { width: 110px; }
+td.si input, td.si select {
+  width: 100%; text-align: center; font-weight: 700; font-size: .88rem;
+  padding: 5px 8px; border: 1.5px solid #ddd8d0; border-radius: 5px;
+  background: #f5f2ed; font-family: inherit; outline: none;
+  transition: border-color .15s;
+}
+td.si input:focus, td.si select:focus { border-color: #b84c2e; background: #fff; }
+td.pts  { text-align: center; font-weight: 700; font-size: .95rem; color: #1a1612; min-width: 56px; }
+.sh td  {
+  background: #f4ede9 !important; color: #b84c2e !important;
+  font-weight: 700 !important; font-size: .74rem !important;
+  letter-spacing: .7px; text-transform: uppercase; padding: 7px 12px !important;
+}
+
+/* PAYMENT */
+.pay-wrap { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.pay-btn {
+  padding: 8px 14px; border: 1.5px solid #ddd8d0; border-radius: 6px;
+  cursor: pointer; font-size: .8rem; font-weight: 600; background: #f5f2ed;
+  color: #1a1612; transition: all .15s; user-select: none;
+}
+.pay-btn:hover { border-color: #c9922a; background: #fdf6e7; }
+.pay-btn.sel   { border-color: #b84c2e; background: #f4ede9; color: #b84c2e; }
+.pay-pts { font-size: .73rem; color: #888; margin-left: 3px; font-weight: 400; }
+
+/* TOTALS GRID */
+.totals-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 14px; margin-top: 4px;
+}
+.t-box { background: #f5f2ed; border: 1.5px solid #ddd8d0; border-radius: 8px; padding: 14px 16px; text-align: center; }
+.t-box .lbl { font-size: .68rem; text-transform: uppercase; letter-spacing: 1px; color: #5c5449; margin-bottom: 5px; }
+.t-box .num { font-size: 1.75rem; font-weight: 700; color: #1a1612; line-height: 1; }
+.t-box .sub { font-size: .7rem; color: #888; margin-top: 2px; }
+.t-box.hi   { background: #1a1612; border-color: #1a1612; }
+.t-box.hi .lbl { color: rgba(255,255,255,.5); }
+.t-box.hi .num { color: #fff; }
+.t-box.hi .sub { color: rgba(255,255,255,.4); }
+.t-box.hi .grd { font-size: .8rem; font-weight: 700; margin-top: 5px; }
+
+/* BADGES */
+.badges { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: .72rem; font-weight: 700; }
+.b-ex { background: #d4edda; color: #155724; }
+.b-go { background: #d1ecf1; color: #0c5460; }
+.b-ac { background: #fdf6e7; color: #6b4c0a; }
+.b-no { background: #f8d7da; color: #721c24; }
+
+/* ACTIONS */
+.actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; flex-wrap: wrap; }
+.btn {
+  font-family: inherit; font-size: .86rem; font-weight: 700;
+  padding: 11px 26px; border-radius: 6px; border: none; cursor: pointer;
+  transition: all .15s; display: inline-flex; align-items: center; gap: 7px;
+}
+.btn-p { background: #b84c2e; color: #fff; }
+.btn-p:hover { background: #9e3d21; }
+.btn-p:disabled { opacity: .5; cursor: not-allowed; }
+.btn-s { background: transparent; color: #5c5449; border: 1.5px solid #ddd8d0; }
+.btn-s:hover { background: #f5f2ed; }
+
+/* INFO BOX */
+.info-box {
+  background: #fdf6e7; border: 1px solid #e8c97a; border-radius: 8px;
+  padding: 14px 18px; margin-bottom: 20px; font-size: .8rem; line-height: 1.6; color: #5a3e10;
+}
+.info-box strong { display: block; margin-bottom: 4px; font-size: .81rem; }
+.info-box code { background: rgba(0,0,0,.07); padding: 1px 5px; border-radius: 3px; font-size: .76rem; }
+
+/* TOAST */
+#toast {
+  position: fixed; bottom: 28px; left: 50%;
+  transform: translateX(-50%) translateY(120px);
+  min-width: 300px; max-width: 500px;
+  padding: 14px 18px 18px;
+  border-radius: 12px; font-size: .87rem; font-weight: 500;
+  z-index: 9999; display: flex; align-items: flex-start; gap: 11px;
+  opacity: 0; pointer-events: none;
+  transition: transform .4s cubic-bezier(.34,1.56,.64,1), opacity .3s;
+}
+#toast.show { transform: translateX(-50%) translateY(0); opacity: 1; pointer-events: auto; }
+#toast.ts { background: #0f2e1e; color: #6ee7b7; border: 1px solid #064e2f; }
+#toast.te { background: #2e0f0f; color: #fca5a5; border: 1px solid #7f1d1d; }
+#toast.tl { background: #2a1f0a; color: #fde68a; border: 1px solid #78350f; }
+.ti { font-size: 1.1rem; margin-top: 1px; flex-shrink: 0; }
+.tb { flex: 1; }
+.tt { font-weight: 700; font-size: .85rem; margin-bottom: 2px; }
+.tm { font-size: .79rem; opacity: .85; line-height: 1.4; }
+.tc { background: none; border: none; cursor: pointer; color: inherit; opacity: .55; font-size: .95rem; flex-shrink: 0; padding: 0; }
+.tc:hover { opacity: 1; }
+.tp {
+  position: absolute; bottom: 0; left: 0; height: 3px; border-radius: 0 0 12px 12px;
+  transition: width linear;
+}
+#toast.ts .tp { background: #34d399; }
+#toast.te .tp { background: #f87171; }
+#toast.tl .tp { background: #fbbf24; }
+</style>
+</head>
+<body>
+
+<div id="toast">
+  <span class="ti" id="ti"></span>
+  <div class="tb"><div class="tt" id="tt"></div><div class="tm" id="tm"></div></div>
+  <button class="tc" onclick="hideT()">✕</button>
+  <div class="tp" id="tp" style="width:100%"></div>
+</div>
+
+<header class="site-header">
+  <div class="brand">Comosa <span>·</span> Compras</div>
+  <span class="header-tag">Evaluación de Proveedores</span>
+</header>
+
+<div class="hero">
+  <div class="hero-eye">Reporte Oficial · Versión 0</div>
+  <h1>Formulario de Evaluación de Proveedores</h1>
+  <p>Período Enero–Junio 2025 · Empresa Comosa · Aprobado 25/03/2025</p>
+</div>
+
+<div class="container">
+
+  <div class="prog-wrap">
+    <div class="prog-step" id="ps1"></div>
+    <div class="prog-step" id="ps2"></div>
+    <div class="prog-step" id="ps3"></div>
+    <div class="prog-step" id="ps4"></div>
+    <div class="prog-step" id="ps5"></div>
+  </div>
+
+  <div class="info-box">
+    <strong>⚡ Integración con SharePoint via Power Automate</strong>
+    Al guardar el formulario se envía un <code>HTTP POST</code> al flujo de Power Automate.
+    Reemplaza <code>POWER_AUTOMATE_URL</code> en la variable <code>FLOW_URL</code> del script.
+  </div>
+
+  <!-- DATOS GENERALES -->
+  <div class="card">
+    <div class="sec-label">Datos Generales</div>
+    <div class="grid-2">
+      <div class="field">
+        <label>Proveedor <span class="req">*</span></label>
+        <input type="text" id="proveedor" placeholder="Nombre del proveedor">
+      </div>
+      <div class="field">
+        <label>Empresa</label>
+        <select id="empresa">
+          <option>Comosa</option><option>Adminsa</option><option>Alfisa</option>
+          <option>Amparo</option><option>Fabara</option><option>Ferfa</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Usuario / Solicitante</label>
+        <input type="text" id="usuario" placeholder="Ej. Jorge González">
+      </div>
+      <div class="field">
+        <label>Comprador</label>
+        <input type="text" id="comprador" placeholder="Ej. Vivian Gramajo">
+      </div>
+      <div class="field">
+        <label>Período</label>
+        <input type="text" id="periodo" value="Enero a Junio 2025">
+      </div>
+      <div class="field">
+        <label>Cant. Líneas Entregadas</label>
+        <input type="number" id="lineas" min="1" placeholder="Ej. 7">
+      </div>
+    </div>
+    <div style="margin-top:14px">
+      <div class="field">
+        <label>Observaciones</label>
+        <textarea id="obs" placeholder="Notas adicionales…"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- CRITERIOS -->
+  <div class="card">
+    <div class="sec-label">Criterios de Evaluación</div>
+    <p style="font-size:.8rem;color:#5c5449;margin-bottom:16px;line-height:1.6;">
+      Ingrese la <strong>calificación</strong> (0–100) para cada subcriterio. Los puntos se calculan automáticamente.
+    </p>
+    <div style="overflow-x:auto">
+    <table class="score-table">
+      <thead>
+        <tr>
+          <th style="width:50%">Criterio</th>
+          <th style="width:8%;text-align:center">Peso</th>
+          <th style="width:20%;text-align:center">Calificación (0–100)</th>
+          <th style="width:12%;text-align:center">Puntos</th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <!-- CALIDAD -->
+        <tr class="sh">
+          <td colspan="3">Calidad de Producto o Servicio (30 pts)</td>
+          <td class="pts" id="tc">0</td>
+        </tr>
+        <tr>
+          <td class="crit">El proveedor entregó sin daños el material o servicio requerido</td>
+          <td class="wt">50</td>
+          <td class="si"><input type="number" id="c1" min="0" max="100" value="0"
+            onchange="R()" onkeyup="R()" oninput="R()"></td>
+          <td class="pts" id="pc1">0</td>
+        </tr>
+        <tr>
+          <td class="crit">Las especificaciones son correctas y corresponden a las solicitadas en OC</td>
+          <td class="wt">50</td>
+          <td class="si"><input type="number" id="c2" min="0" max="100" value="0"
+            onchange="R()" onkeyup="R()" oninput="R()"></td>
+          <td class="pts" id="pc2">0</td>
+        </tr>
+        <tr style="background:#fafaf8">
+          <td class="crit" style="padding-left:22px;font-style:italic;font-size:.8rem">
+            Certificación ISO 9000 o equivalente</td>
+          <td class="wt" style="color:#888">20</td>
+          <td class="si">
+            <select id="iso" onchange="R()">
+              <option value="20">Sí (20 pts)</option>
+              <option value="10">Parcial (10 pts)</option>
+              <option value="0" selected>No (0 pts)</option>
+            </select>
+          </td>
+          <td class="pts" id="piso">0</td>
+        </tr>
+
+        <!-- ENTREGA -->
+        <tr class="sh">
+          <td colspan="3">Plazos de Entrega (40 pts)</td>
+          <td class="pts" id="te">0</td>
+        </tr>
+        <tr>
+          <td class="crit">El proveedor entregó puntualmente el material o servicio</td>
+          <td class="wt">80</td>
+          <td class="si"><input type="number" id="e1" min="0" max="100" value="0"
+            onchange="R()" onkeyup="R()" oninput="R()"></td>
+          <td class="pts" id="pe1">0</td>
+        </tr>
+        <tr>
+          <td class="crit">El proveedor cumplió la cantidad solicitada</td>
+          <td class="wt">20</td>
+          <td class="si"><input type="number" id="e2" min="0" max="100" value="0"
+            onchange="R()" onkeyup="R()" oninput="R()"></td>
+          <td class="pts" id="pe2">0</td>
+        </tr>
+
+        <!-- FACTURACIÓN -->
+        <tr class="sh">
+          <td colspan="3">Facturación (10 pts)</td>
+          <td class="pts" id="tf">0</td>
+        </tr>
+        <tr>
+          <td class="crit">El proveedor entregó su factura con el precio pactado</td>
+          <td class="wt">50</td>
+          <td class="si"><input type="number" id="f1" min="0" max="100" value="0"
+            onchange="R()" onkeyup="R()" oninput="R()"></td>
+          <td class="pts" id="pf1">0</td>
+        </tr>
+        <tr>
+          <td class="crit">El proveedor entregó con los datos fiscales correctos (empresa, moneda, NIT, etc.)</td>
+          <td class="wt">50</td>
+          <td class="si"><input type="number" id="f2" min="0" max="100" value="0"
+            onchange="R()" onkeyup="R()" oninput="R()"></td>
+          <td class="pts" id="pf2">0</td>
+        </tr>
+
+        <!-- FLEXIBILIDAD -->
+        <tr class="sh">
+          <td colspan="3">Flexibilidad y Capacidad de Respuesta (10 pts)</td>
+          <td class="pts" id="tx">0</td>
+        </tr>
+        <tr>
+          <td class="crit">Pronta atención y resolución a no conformidades</td>
+          <td class="wt">50</td>
+          <td class="si"><input type="number" id="x1" min="0" max="100" value="0"
+            onchange="R()" onkeyup="R()" oninput="R()"></td>
+          <td class="pts" id="px1">0</td>
+        </tr>
+        <tr>
+          <td class="crit">Retroalimentación a status de pedidos, comunicación y colaboración</td>
+          <td class="wt">50</td>
+          <td class="si"><input type="number" id="x2" min="0" max="100" value="0"
+            onchange="R()" onkeyup="R()" oninput="R()"></td>
+          <td class="pts" id="px2">0</td>
+        </tr>
+
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <!-- PAGO -->
+  <div class="card">
+    <div class="sec-label">Criterio de Pago (10 pts)</div>
+    <p style="font-size:.8rem;color:#5c5449;margin-bottom:12px">Selecciona la condición de pago:</p>
+    <div class="pay-wrap">
+      <div class="pay-btn" id="pb0" onclick="selPago(0)">Contado <span class="pay-pts">(0 pts)</span></div>
+      <div class="pay-btn sel" id="pb4" onclick="selPago(4)">30 días <span class="pay-pts">(4 pts)</span></div>
+      <div class="pay-btn" id="pb6" onclick="selPago(6)">45 días <span class="pay-pts">(6 pts)</span></div>
+      <div class="pay-btn" id="pb8" onclick="selPago(8)">60 días <span class="pay-pts">(8 pts)</span></div>
+      <div class="pay-btn" id="pb10" onclick="selPago(10)">90+ días <span class="pay-pts">(10 pts)</span></div>
+    </div>
+  </div>
+
+  <!-- RESUMEN -->
+  <div class="card">
+    <div class="sec-label">Resumen de Puntaje</div>
+    <div class="totals-grid">
+      <div class="t-box">
+        <div class="lbl">Calidad</div>
+        <div class="num" id="sc">0</div>
+        <div class="sub">/ 30 pts</div>
+      </div>
+      <div class="t-box">
+        <div class="lbl">Entrega</div>
+        <div class="num" id="se">0</div>
+        <div class="sub">/ 40 pts</div>
+      </div>
+      <div class="t-box">
+        <div class="lbl">Facturación</div>
+        <div class="num" id="sf">0</div>
+        <div class="sub">/ 10 pts</div>
+      </div>
+      <div class="t-box">
+        <div class="lbl">Pago</div>
+        <div class="num" id="sp">4</div>
+        <div class="sub">/ 10 pts</div>
+      </div>
+      <div class="t-box">
+        <div class="lbl">Flexibilidad</div>
+        <div class="num" id="sx">0</div>
+        <div class="sub">/ 10 pts</div>
+      </div>
+      <div class="t-box hi">
+        <div class="lbl">Total</div>
+        <div class="num" id="st">4</div>
+        <div class="sub">/ 100 pts</div>
+        <div class="grd" id="gl">—</div>
+      </div>
+    </div>
+    <div class="badges">
+      <span style="font-size:.78rem;color:#5c5449">Clasificación:</span>
+      <span class="badge b-ex">90–100 Excelente</span>
+      <span class="badge b-go">75–89 Bueno</span>
+      <span class="badge b-ac">60–74 Aceptable</span>
+      <span class="badge b-no">&lt;60 No Calificado</span>
+    </div>
+  </div>
+
+  <!-- ACCIONES -->
+  <div class="actions">
+    <button class="btn btn-s" onclick="limpiar()">Limpiar</button>
+    <button class="btn btn-s" onclick="window.print()">🖨 Imprimir</button>
+    <button class="btn btn-p" id="btnG" onclick="guardar()">💾 Guardar en SharePoint</button>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+var FLOW_URL = 'https://1f95e1dff98fe1f98f63c5a8fdf796.1c.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/e9e935a3099543aa8656f6bf54a8d0c2/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=FL6seYOjyiYYumnMYsUSGOsHL4fY8fRGEBvBALbcdas';
+var pago = 4;
+var tTimer = null;
+
+/* ── TOAST ── */
+function showT(type, title, msg, dur) {
+  var icons = {ts:'✅', te:'❌', tl:'⏳'};
+  var d = dur || (type === 'tl' ? 0 : 6000);
+  document.getElementById('ti').textContent = icons[type] || '';
+  document.getElementById('tt').textContent = title;
+  document.getElementById('tm').textContent = msg;
+  var el = document.getElementById('toast');
+  el.className = 'show ' + type;
+  var pr = document.getElementById('tp');
+  pr.style.transition = 'none';
+  pr.style.width = '100%';
+  if (tTimer) clearTimeout(tTimer);
+  if (d > 0) {
+    setTimeout(function() {
+      pr.style.transition = 'width ' + d + 'ms linear';
+      pr.style.width = '0%';
+    }, 50);
+    tTimer = setTimeout(hideT, d);
+  }
+}
+function hideT() {
+  document.getElementById('toast').className = '';
+  if (tTimer) { clearTimeout(tTimer); tTimer = null; }
+}
+
+/* ── RECALC ── */
+function g(id) { return document.getElementById(id); }
+function gv(id) {
+  var n = parseFloat(g(id).value);
+  return isNaN(n) ? 0 : Math.min(100, Math.max(0, n));
+}
+function set(id, v) { var el = g(id); if (el) el.textContent = v; }
+
+function R() {
+  /* Calidad */
+  var c1  = gv('c1') * 50 / 100;
+  var c2  = gv('c2') * 50 / 100;
+  var iso = parseFloat(g('iso').value) || 0;
+  var rawC = c1 + c2 + iso;
+  var cal  = parseFloat((rawC * 30 / 120).toFixed(2));
+
+  /* Entrega */
+  var e1  = gv('e1') * 80 / 100;
+  var e2  = gv('e2') * 20 / 100;
+  var rawE = e1 + e2;
+  var ent  = parseFloat((rawE * 40 / 100).toFixed(2));
+
+  /* Facturación */
+  var f1  = gv('f1') * 50 / 100;
+  var f2  = gv('f2') * 50 / 100;
+  var rawF = f1 + f2;
+  var fac  = parseFloat((rawF * 10 / 100).toFixed(2));
+
+  /* Flexibilidad */
+  var x1  = gv('x1') * 50 / 100;
+  var x2  = gv('x2') * 50 / 100;
+  var rawX = x1 + x2;
+  var fle  = parseFloat((rawX * 10 / 100).toFixed(2));
+
+  /* Mostrar puntos individuales */
+  set('pc1', c1.toFixed(1));  set('pc2', c2.toFixed(1));  set('piso', iso);
+  set('pe1', e1.toFixed(1));  set('pe2', e2.toFixed(1));
+  set('pf1', f1.toFixed(1));  set('pf2', f2.toFixed(1));
+  set('px1', x1.toFixed(1));  set('px2', x2.toFixed(1));
+
+  /* Subtotales de sección */
+  set('tc', rawC.toFixed(1));
+  set('te', rawE.toFixed(1));
+  set('tf', rawF.toFixed(1));
+  set('tx', rawX.toFixed(1));
+
+  /* Resumen */
+  set('sc', cal);
+  set('se', ent);
+  set('sf', fac);
+  set('sp', pago);
+  set('sx', fle);
+
+  var total = parseFloat((cal + ent + fac + pago + fle).toFixed(2));
+  set('st', total);
+
+  var grade = total >= 90 ? '⭐ Excelente'
+            : total >= 75 ? '✅ Bueno'
+            : total >= 60 ? '⚠️ Aceptable'
+            : '❌ No Calificado';
+  set('gl', grade);
+
+  /* Barra progreso */
+  var pct = total / 100;
+  var ids = ['ps1','ps2','ps3','ps4','ps5'];
+  for (var i = 0; i < ids.length; i++) {
+    g(ids[i]).className = 'prog-step ' + (pct > i/5 ? 'done' : pct > (i-1)/5 ? 'active' : '');
+  }
+
+  return { cal: cal, ent: ent, fac: fac, fle: fle, pago: pago, total: total };
+}
+
+/* ── PAGO ── */
+function selPago(p) {
+  var ids = [0,4,6,8,10];
+  for (var i = 0; i < ids.length; i++) {
+    var el = g('pb' + ids[i]);
+    if (el) el.className = 'pay-btn' + (ids[i] === p ? ' sel' : '');
+  }
+  pago = p;
+  R();
+}
+
+/* ── GUARDAR ── */
+function guardar() {
+  var prov = g('proveedor').value.trim();
+  if (!prov) {
+    showT('te', 'Campo requerido', 'Por favor ingresa el nombre del proveedor.');
+    g('proveedor').focus();
+    return;
+  }
+
+  var s = R();
+  var clas = s.total >= 90 ? 'Excelente'
+           : s.total >= 75 ? 'Bueno'
+           : s.total >= 60 ? 'Aceptable'
+           : 'No Calificado';
+
+  var payload = {
+    Title:            prov,
+    Proveedor:        prov,
+    Empresa:          g('empresa').value,
+    Usuario:          g('usuario').value,
+    Comprador:        g('comprador').value,
+    Periodo:          g('periodo').value,
+    LineasEntregadas: parseInt(g('lineas').value) || 0,
+    Observaciones:    g('obs').value,
+    CalidadPts:       s.cal,
+    EntregaPts:       s.ent,
+    FacturacionPts:   s.fac,
+    PagoPts:          s.pago,
+    FlexibilidadPts:  s.fle,
+    TotalPts:         s.total,
+    Clasificacion:    clas,
+    FechaEvaluacion:  new Date().toISOString().split('T')[0]
+  };
+
+  if (FLOW_URL === 'POWER_AUTOMATE_URL') {
+    showT('tl', 'Modo demo', 'Configura FLOW_URL con tu URL de Power Automate. Ver consola para payload.');
+    console.log('Payload Power Automate:', JSON.stringify(payload, null, 2));
+    return;
+  }
+
+  var btn = g('btnG');
+  btn.disabled = true;
+  showT('tl', 'Guardando…', 'Enviando datos a SharePoint, espera un momento.');
+
+  fetch(FLOW_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  }).then(function(res) {
+    btn.disabled = false;
+    if (res.ok || res.status === 202) {
+      showT('ts',
+        '¡Guardado correctamente!',
+        'Evaluación de "' + prov + '" registrada en SharePoint. Total: ' + s.total + ' pts — ' + clas + '.',
+        8000
+      );
+    } else {
+      showT('te', 'Error al guardar', 'Respuesta HTTP ' + res.status + '. Verifica la URL del flujo.', 8000);
+    }
+  }).catch(function(err) {
+    btn.disabled = false;
+    showT('te', 'Error de conexión', 'No se pudo conectar: ' + err.message, 8000);
+    console.error(err);
+  });
+}
+
+/* ── LIMPIAR ── */
+function limpiar() {
+  if (!confirm('¿Limpiar todos los campos?')) return;
+  var campos = ['proveedor','usuario','comprador','obs'];
+  for (var i = 0; i < campos.length; i++) g(campos[i]).value = '';
+  g('lineas').value = '';
+  g('periodo').value = 'Enero a Junio 2025';
+  var nums = ['c1','c2','e1','e2','f1','f2','x1','x2'];
+  for (var j = 0; j < nums.length; j++) g(nums[j]).value = 0;
+  g('iso').value = '0';
+  selPago(4);
+  hideT();
+}
+
+/* ── INIT ── */
+R();
+</script>
+</body>
+</html>
